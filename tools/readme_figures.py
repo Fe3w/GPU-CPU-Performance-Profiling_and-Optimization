@@ -106,7 +106,7 @@ PANELS = [
 
 
 def comparison(rows, out):
-    fig, axes = plt.subplots(2, 2, figsize=(13.5, 10.4), gridspec_kw={"height_ratios": [5.2, 9]})
+    fig, axes = plt.subplots(2, 2, figsize=(13.5, 11.2), gridspec_kw={"height_ratios": [5.2, 9]})
     for ax, (wl, n, title, sub, stages) in zip(axes.flat, PANELS):
         names, times, colors, labels, devs = [], [], [], [], []
         best = {}
@@ -147,12 +147,14 @@ def comparison(rows, out):
             ax.spines[s].set_visible(False)
         ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(tick_ms))
         ax.set_xlabel("time per iteration (ms, log scale) · shorter bar = faster", fontsize=10.3, color=INK2)
-        ax.set_title(title, loc="left", fontsize=13, fontweight="bold", pad=22)
-        ax.text(0, 1.02, sub, transform=ax.transAxes, fontsize=10.3, color=INK2, va="bottom")
+        # Title, subtitle and the best-GPU-vs-best-CPU badge each get their own line, so nothing overlaps.
+        ax.set_title(title, loc="left", fontsize=13, fontweight="bold", pad=50)
+        ax.annotate(sub, (0, 1), xycoords="axes fraction", xytext=(0, 30), textcoords="offset points",
+                    ha="left", va="bottom", fontsize=10.3, color=INK2)
         ratio = best["CPU"][0] / best["GPU"][0]
-        ax.annotate(f"best GPU vs best CPU: {ratio:.1f}×", (1, 1), xycoords="axes fraction", xytext=(0, 22),
-                    textcoords="offset points", ha="right", va="baseline", fontsize=11.5, color=INK,
-                    fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#f1f0ec", ec="none"))
+        ax.annotate(f"best GPU vs best CPU: {ratio:.1f}×", (0, 1), xycoords="axes fraction", xytext=(0, 8),
+                    textcoords="offset points", ha="left", va="bottom", fontsize=11, color=INK,
+                    fontweight="bold", bbox=dict(boxstyle="round,pad=0.3", fc="#f1f0ec", ec="none"))
         VALUES.append(("comparison", f"{wl} best CPU / best GPU", "ratio", ratio, "derived from mean_ms"))
     handles = [plt.Rectangle((0, 0), 1, 1, color=CPU_C), plt.Rectangle((0, 0), 1, 1, color=GPU_C),
                plt.Rectangle((0, 0), 1, 1, fc=REF_C, hatch="////", ec=SURFACE)]
@@ -167,7 +169,7 @@ def comparison(rows, out):
              "One session, run 20261106-151143: 2 warm-ups, 20 timed iterations, 5 repetitions; GPU stages median of "
              "3 interleaved rounds. Source: docs/results/final_results.csv.",
              fontsize=9.8, color=MUTED, va="bottom")
-    fig.tight_layout(rect=(0, 0.045, 1, 0.915), h_pad=3.2, w_pad=3.5)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.92), h_pad=3.0, w_pad=3.5)
     path = os.path.join(out, "comparison.png")
     fig.savefig(path, dpi=150)
     plt.close(fig)

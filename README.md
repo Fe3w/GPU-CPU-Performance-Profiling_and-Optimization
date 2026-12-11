@@ -2,7 +2,7 @@
 
 # CPU vs GPU: Performance Profiling and Optimization
 
-### Making AI and scientific code **up to 114× faster** on a laptop, and proving *why*
+### Making AI and scientific code **up to 137× faster** on a laptop, and proving *why*
 
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
 ![CUDA](https://img.shields.io/badge/CUDA-13.4-76B900?logo=nvidia&logoColor=white)
@@ -21,17 +21,46 @@ GPU vs the simple CPU code: **45×** vector add · **50×** dot product · **6,2
 
 </div>
 
-<p align="center">
-  <img src="docs/figures/readme/hero_speedup.png" alt="Speedup of the best optimized version over the simple version, per workload, CPU and GPU" width="100%">
-</p>
-
 <div align="center">
 
-| **50×** | **114×** | **34.5×** | **34 / 34** |
+| **49.4×** | **137×** | **1.23–1.41×** | **700+** |
 |:---:|:---:|:---:|:---:|
-| faster AI attention<br>on the GPU | faster matrix multiply<br>on the CPU | from one change to how<br>partial results are combined | results verified against<br>a double-precision reference |
+| faster AI attention<br>on the GPU | faster matrix multiply<br>on the CPU | fused FP16 attention over an<br>unfused cuBLAS pipeline | runs at locked clocks, each checked<br>against a double-precision reference |
 
 </div>
+
+> **Two research papers in preparation** with my faculty guide, Dr. Vaishali Baste, at Symbiosis Institute of Technology:
+> *Conditions for Profitable Kernel Fusion on Power-Constrained GPUs: An Equal-Clock Profiling Study* (this project), and
+> *Architectural and Compiler Evolution of CPUs and GPUs for Deep Learning: A Review with GEMM and Fused-Attention Case Studies*.
+
+## Locked-clock results (from the paper)
+
+The final campaign re-ran every stage with the **CPU and GPU clocks locked**, so each speed-up compares the same clock, and repeated the attention comparison at the laptop's 55 W power cap.
+
+<p align="center">
+  <img src="docs/figures/paper/paper-rooflines.png" alt="Rooflines with measured ceilings: (a) CPU, (b) GPU vector add, dot product and GEMM, (c) GPU attention at N = 2048" width="100%">
+</p>
+<p align="center"><sub><b>Rooflines with ceilings measured at the locked clocks.</b> (a) CPU, algorithmic bytes. (b) GPU W01–W03. (c) GPU attention at N = 2048 with measured, write-corrected DRAM bytes. Filled markers: our stages; open markers: vendor libraries.</sub></p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><img src="docs/figures/paper/paper-traffic-vs-time.png" width="100%" alt="FP32 attention: DRAM traffic and time per call for S2a, fusion only and S2b"><br><sub><b>Traffic is not time.</b> FP32 attention at N = 2048, SM locked at 1500 MHz. Fusion alone cuts traffic 16.8× and is no faster; register tiling and the tile shape give 2.88×.</sub></td>
+    <td width="50%" valign="top" align="center"><img src="docs/figures/paper/paper-power-cap.png" width="100%" alt="SM clock of each attention kernel under the 55 W cap and fusion-only speed-up at locked clocks and under the cap"><br><sub><b>The power cap reverses the result.</b> (a) Median SM clock of each kernel at 55 W. (b) Fusion only over S2a: 0.92–0.95× at four locked clocks, 1.151× under the cap.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><img src="docs/figures/paper/paper-cpu-gemm.png" width="100%" alt="CPU GEMM throughput at each stage against the FP32 peak of six P-cores"><br><sub><b>CPU GEMM at each stage</b> (M = 1024, six P-cores at 2.6 GHz). Blocking + threads 31.4×, auto-vectorization 3.35×, AVX2 intrinsics 1.07×, OpenBLAS a further 9.0×.</sub></td>
+    <td width="50%" valign="top" align="center"><img src="docs/figures/paper/paper-cycles-vs-clock.png" width="100%" alt="SM cycles per call against achieved SM clock"><br><sub><b>Why it flips.</b> Fusion only and S2b take constant cycles; S2a's grow with clock because of its clock-independent softmax. The fit a + bf reproduces the measured ratio within 0.6%.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/figures/paper/paper-optimization-stacks.png" alt="Share of the relevant ceiling at each optimization step for the dot product, FP32 GEMM and FP16 attention" width="100%">
+</p>
+<p align="center"><sub><b>Optimization stacks at equal clock.</b> Share of the relevant ceiling at each step: (a) dot product, 92% of DRAM bandwidth, level with cuBLAS; (b) FP32 GEMM, 36.5% of peak after register tiling; (c) FP16 attention, where asynchronous copies made it slower. Dashed: vendor reference.</sub></p>
+
+- **Attention, 49.4× over the naive kernel:** tiling 4.02× · S2a → S2b 2.70× (fusion 0.94× × register tiling 2.88×) · FP16 Tensor Cores 4.56×. The fused FP16 kernel reaches 44% of the FP16 peak; PyTorch's FlashAttention backend reaches 81%.
+- **Where fusion pays:** with FP16 Tensor Cores the fused kernel is **1.23–1.41× faster** than an unfused cuBLAS pipeline once the score matrix no longer fits in the 32 MiB L2 (N ≥ 2048). Below that, cuBLAS is up to 10.7% faster.
+- **Remove the binding limit:** every step that saved time relieved the limit the profiler showed; fusion alone (0.94×) and asynchronous copies (0.61–0.93×) removed something else and lost time.
 
 ## In plain words
 
@@ -69,7 +98,9 @@ https://github.com/user-attachments/assets/09a2eef4-9177-4cbb-a606-08fad9ee938b
 
 ---
 
-## Key results
+## Earlier run at default power (Nov 2026)
+
+The first campaign, at the laptop's default 55 W power settings with unlocked clocks. Its numbers differ from the locked-clock results above.
 
 <p align="center">
   <img src="docs/figures/readme/comparison.png" alt="Every optimization stage, CPU vs GPU, for W01 to W04" width="100%">
@@ -101,17 +132,15 @@ https://github.com/user-attachments/assets/09a2eef4-9177-4cbb-a606-08fad9ee938b
 ## Why it's fast: the Roofline
 
 <p align="center">
-  <img src="docs/figures/readme/roofline.png" alt="Roofline model of the RTX 4060 Laptop GPU with every GPU stage" width="100%">
+  <img src="docs/figures/paper/paper-rooflines.png" alt="Rooflines with measured ceilings for the CPU, the GPU and GPU attention" width="100%">
 </p>
 
-A Roofline shows the **two limits** every kernel faces. The **diagonal** is memory bandwidth (256 GB/s). The **flat lines** are peak compute (16.4 TFLOP/s for FP32/TF32, 32.8 for FP16 Tensor Cores). A kernel can't go above the lower of the two at its **operational intensity**, the FLOPs it does per byte it moves.
+A Roofline shows the **two limits** every kernel faces. The **diagonal** is memory bandwidth and the **flat lines** are peak compute. A kernel can't go above the lower of the two at its **operational intensity**, the FLOPs it does per byte it moves. Here both are **measured at the locked clocks**: 51.5 GB/s and 496 GFLOP/s on the CPU's six P-cores, 234 GB/s and 9.22 TFLOP/s (FP32, TF32) or 18.43 TFLOP/s (FP16 inputs) on the GPU.
 
-- **W01 and W02 sit on the diagonal** at **84–88%** of the bandwidth roof: memory-bound, close to the limit.
-- **Unfused attention** (S1, S2a, cuBLAS) sits at **8–15 FLOP/byte**, deep in memory-bound territory, because a huge score table goes through DRAM.
-- **Fusion moves W04 right**, to **363 FLOP/byte**; **Tensor Cores move it up**, to **13.3 TFLOP/s**.
-- **Room left:** the Tensor Core kernels reach **28–46%** of their compute roof; tuned libraries go further with larger register tiles and asynchronous copies.
-
-<sub>W04 points use DRAM bytes measured with Nsight Compute (W04 sweep `20261106-114338`, 2,048 tokens); W01–W03 use algorithmic bytes. Compute roofs from the Ada whitepaper at the measured 2,670 MHz clock. Every value: [`figure_values.csv`](docs/figures/readme/figure_values.csv).</sub>
+- **Vector add sits on the bandwidth line** on both devices, so the GPU is exactly **4.5×** faster, the ratio of the two bandwidths.
+- **Fusion moves FP32 attention right**, from 15 to 253 FLOP/byte, with no gain, because the unfused kernel was never on the memory roof. **Register tiling and Tensor Cores move it up.**
+- **FP16 inputs push it further right** (375 to 811 FLOP/byte) by halving the bytes per element.
+- **Room left:** our GEMM and fused attention kernels reach **6–44%** of peak, the vendor kernels **55–90%**.
 
 <details>
 <summary><b>W04 deep dive: where the 50× comes from, and how it scales with sequence length</b></summary>
