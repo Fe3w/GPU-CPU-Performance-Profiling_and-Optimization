@@ -32,6 +32,8 @@ GPU vs the simple CPU code: **45×** vector add · **50×** dot product · **6,2
 > **Two research papers in preparation** with my faculty guide, Dr. Vaishali Baste, at Symbiosis Institute of Technology:
 > *Conditions for Profitable Kernel Fusion on Power-Constrained GPUs: An Equal-Clock Profiling Study* (this project), and
 > *Architectural and Compiler Evolution of CPUs and GPUs for Deep Learning: A Review with GEMM and Fused-Attention Case Studies*.
+>
+> Latest drafts: **[project paper](https://drive.google.com/file/d/1XhWOYI6mYyLRbKIm25UFTFQibAgZOgr0/view?usp=sharing)** · **[review paper](https://drive.google.com/file/d/1Iqg1ht8dw_D7Ud5cnDXnYjy3pSv4l__W/view?usp=sharing)**
 
 ## Locked-clock results (from the paper)
 
