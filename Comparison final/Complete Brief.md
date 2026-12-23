@@ -1,6 +1,6 @@
 # Complete Brief — CPU vs GPU Performance: Profiling and Optimization
 
-*Final state: 6 November 2026. Final measurements: run `20261106-151143` (commit `7f0e5f6`, public release tag **v1.1**), which repeats the first release run `20261106-141652` after the W03 GPU S3 kernel was optimized. Every number below is measured on the one machine in §3 unless it is labelled otherwise.*
+*Final state: 6 November 2026. Final measurements: run `20261106-151143` (commit `7f0e5f6` of the private development repository), which repeats the first release run `20261106-141652` after the W03 GPU S3 kernel was optimized. Every number below is measured on the one machine in §3 unless it is labelled otherwise.*
 
 ---
 
@@ -77,12 +77,14 @@ W01–W03 each show one behaviour (memory-bound, reduction-bound, compute-bound)
 | W04 P5 | autotuning of tile × warps (45 configurations per N); GPU fast-math study | S2b 64×32 with 4 warps (1.5–1.6× the old default); fast-math +1–5%, not adopted |
 | W04 P6 | profiling E3–E8 (DRAM bytes, stall reasons, launch gaps, CPU counters), hypotheses H1–H4, plots; follow-up: TF32 fragment-load fix (1.2–1.35×), equal-clock check | verdicts in §6.4 |
 | W04 P7 | live demo kit: race of all stages, live Nsight Compute fusion comparison | live fusion: 31× fewer DRAM bytes, fusion alone 1.16× |
-| **P8** | **final paired re-test of W01–W04 in one session**, consolidated results, release README v1.0 | 34/34 correct; three fixes found and made on the way (§8) |
-| After P8 | W03 GPU S3 kernel optimized (§8); demo kit made to run from a clone and published; full re-test repeated (`20261106-151143`), release v1.1 | W03 GPU S3 1.26× faster in a paired A/B; 34/34 correct |
+| **P8** | **final paired re-test of W01–W04 in one session**, consolidated results, first release README | 34/34 correct; three fixes found and made on the way (§8) |
+| After P8 | W03 GPU S3 kernel optimized (§8); demo kit made to run from a clone and published; full re-test repeated (`20261106-151143`), current release | W03 GPU S3 1.26× faster in a paired A/B; 34/34 correct |
 
 ## 6. Results (final run `20261106-151143`)
 
 ### 6.1 Every stage
+
+**CPU S1 baselines are one thread, built with `-O0` for W01–W03 and `-O2` for W04.** S2 and S3 use `-O3`. Every W01–W03 CPU "× vs S1", and every "CPU S1 →" ratio in §6.3, therefore includes what the compiler does by itself. `scripts/run_cpu_baselines.sh` measures S1 at `-O2` and `-O3 -march=native`.
 
 ![Time of every stage](graphs/comparison/1_runtime_every_stage.png)
 
@@ -90,18 +92,18 @@ W01–W03 each show one behaviour (memory-bound, reduction-bound, compute-bound)
 |---|---|---|---|---|---|---|---|
 | W01 | GPU | S1 naive | 1.796 ± 0.002 | 224 GB/s | 1.00 | – | – |
 | | GPU | S2 coalesced | 1.796 ± 0.001 | 224 GB/s | **1.00** | 1.00 | 0.0% |
-| | CPU | S1 scalar | 79.94 ± 0.30 | 5.0 GB/s | 1.00 | – | – |
+| | CPU | S1 scalar, `-O0` | 79.94 ± 0.30 | 5.0 GB/s | 1.00 | – | – |
 | | CPU | S2 OpenMP, 6 thr. | 7.77 ± 0.05 | 51.8 GB/s | 10.29 | 10.29 | 90.3% |
 | | CPU | S3 + AVX2 | 7.82 ± 0.02 | 51.5 GB/s | **10.22** | 0.99 | 90.2% |
 | W02 | GPU | S1 naive atomics | 43.44 ± 0.02 | 6.2 GB/s | 1.00 | – | – |
 | | GPU | S2 block reduction | 1.258 ± 0.07 | 214 GB/s | **34.54** | 34.54 | 97.1% |
-| | CPU | S1 scalar | 63.39 ± 0.07 | 4.2 GB/s | 1.00 | – | – |
+| | CPU | S1 scalar, `-O0` | 63.39 ± 0.07 | 4.2 GB/s | 1.00 | – | – |
 | | CPU | S2 OpenMP, 6 thr. | 4.79 ± 0.04 | 56.1 GB/s | 13.24 | 13.24 | 92.4% |
 | | CPU | S3 + AVX2/FMA | 3.96 ± 0.03 | 67.8 GB/s | **16.01** | 1.21 | 93.8% |
 | W03 | GPU | S1 naive | 2.456 ± 0.27 | 874 GFLOP/s | 1.00 | – | – |
 | | GPU | S2 shared tile | 1.801 ± 0.06 | 1192 GFLOP/s | 1.36 | 1.36 | 26.7% |
 | | GPU | S3 TF32 Tensor Cores | 0.472 ± 0.0003 | 4551 GFLOP/s | **5.21** | 3.82 | 80.8% |
-| | CPU | S1 naive | 2931.9 ± 10.2 | 0.73 GFLOP/s | 1.00 | – | – |
+| | CPU | S1 naive, `-O0` | 2931.9 ± 10.2 | 0.73 GFLOP/s | 1.00 | – | – |
 | | CPU | S2 blocked + OpenMP, 8 thr. | 89.05 ± 0.17 | 24.1 GFLOP/s | 32.93 | 32.93 | 97.0% |
 | | CPU | S3 + AVX2/FMA | 25.73 ± 0.02 | 83.4 GFLOP/s | **113.9** | 3.46 | 99.1% |
 | W04 N=2048 | GPU | S1 naive | 32.09 ± 0.08 | 268 GFLOP/s | 1.00 | – | – |
@@ -110,7 +112,7 @@ W01–W03 each show one behaviour (memory-bound, reduction-bound, compute-bound)
 | | GPU | S3 FP16 Tensor Cores | 0.640 ± 0.05 | 13,485 GFLOP/s | **50.12** | 4.70 | 98.0% |
 | | GPU | S3 TF32 Tensor Cores | 1.140 ± 0.09 | 7568 GFLOP/s | 28.15 | 2.64 (vs S2b) | 96.4% |
 | | GPU | REF cuBLAS (reference) | 3.349 ± 0.27 | 2572 GFLOP/s | 9.58 | – | – |
-| | CPU | S1 scalar | 1187.7 ± 2.2 | 7.2 GFLOP/s | 1.00 | – | – |
+| | CPU | S1 scalar, `-O2` | 1187.7 ± 2.2 | 7.2 GFLOP/s | 1.00 | – | – |
 | | CPU | S2 fused + blocked + OpenMP, 20 thr. | 37.75 ± 0.40 | 228 GFLOP/s | 31.46 | 31.46 | 96.8% |
 | | CPU | S3 + AVX2/FMA + vector exp | 12.89 ± 0.31 | 667 GFLOP/s | **92.15** | 2.93 | 98.9% |
 
@@ -141,11 +143,11 @@ The GPU advantage grows with operational intensity. On memory-bound W01/W02 it e
 | Workload | Result | Explanation (evidence) |
 |---|---|---|
 | W01 GPU | S2 = S1 (1.00×) | Both kernels stream 224 GB/s, 88% of the 256 GB/s nominal DRAM bandwidth (Nsight Compute: DRAM ~90% busy, SMs nearly idle). A memory-bound kernel cannot be sped up by better code. **Time follows the memory clock exactly**: at 7001 MHz S1 took 2.065 ms, at 8001 MHz 1.824 ms (runs `20261106-134741` and `…141652`; ratio 0.874 vs 0.875). |
-| W01 CPU | threads 10.3×, AVX2 0.99× | 6 threads already reach 52 GB/s, the practical DRAM limit of the CPU, so wider vectors cannot help. |
+| W01 CPU | `-O0` → `-O3` + threads 10.3×, AVX2 0.99× | 6 threads already reach 52 GB/s, the practical DRAM limit of the CPU, so wider vectors cannot help. |
 | W02 GPU | 34× | S1 serializes millions of atomics on one address. The block reduction keeps every SM busy and streams 214 GB/s. |
-| W02 CPU | threads 13.2×, FMA 1.21× | Threads add bandwidth; FMA helps only a little because the loop is bandwidth-limited. |
+| W02 CPU | `-O0` → `-O3` + threads 13.2×, FMA 1.21× | Threads add bandwidth; FMA helps only a little because the loop is bandwidth-limited. |
 | W03 GPU | tile 1.36×, Tensor Cores 3.8× | Shared-memory reuse cuts global loads. The TF32 Tensor Core kernel uses `HMMA.1684.F32.TF32` (SASS), with 56 registers per thread, which caps occupancy at 75%. It stages 32×32 blocks with a 32-deep k-tile in padded shared memory, already rounded to TF32, and loads fragments with shared-memory `LDS` (no generic `LD.E`): 4 MMAs per barrier pair instead of 1. That change alone was 1.26× (N = 1024) and 1.19× (N = 2048) in a paired A/B against the first kernel (§8). |
-| W03 CPU | blocking + threads 32.9×, FMA 3.5× | 128×128 tiles reuse data from cache; 8-wide FMA multiplies the FLOP rate. |
+| W03 CPU | `-O0` → `-O3` + blocking + threads 32.9×, FMA 3.5× | 128×128 tiles reuse data from cache; 8-wide FMA multiplies the FLOP rate. |
 | W04 GPU S1 → S2a | 3.38× | **H1 rejected:** the naive time is not dominated by S/P traffic. The QKᵀ kernel takes 65% of S1, is L1-bound (99.7% L1/TEX) at 2.5% of DRAM bandwidth, with uncoalesced K loads (9 sectors per request instead of 4). |
 | W04 GPU S2a → S2b | 3.15× = fusion 1.15× · register tiling 2.74× (fusion sweep) | Fusion removes 24–31× of the DRAM bytes (S2a ~562 MB → S2b ~18–24 MB per pass at N=2048), but S2a's GEMMs were not DRAM-bound either; only its softmax was (86% of DRAM peak). **H2 partly supported:** bytes saved grow with N (23.7× → 41×), the time saved by fusion alone stays flat after the matrix leaves L2 (1.03 → 1.15 → 1.16×). |
 | W04 GPU S2b → S3 | FP16 4.70×, TF32 2.64× | Both inner GEMMs on Tensor Cores. **H3 partly supported:** the tensor pipe is only 22% busy and `exp` 6%. The kernel is latency-bound at 2 warps per scheduler. TF32 runs at half the Tensor Core rate with half the occupancy. |
@@ -192,7 +194,7 @@ The measured-traffic Roofline for W04 (fusion moves points right, Tensor Cores m
 
 **General**
 - **One machine.** One laptop, one driver, one compiler version. Other hardware gives other ratios.
-- **Laptop clocks and power.** The GPU runs at its 55 W default power limit, so each stage runs at its own SM clock (1600–2700 MHz). GPU stage ratios are at equal power, not equal clock. Ratios against the memory-bound cuBLAS reference change by ~30% at a locked clock. Memory-bound stages follow the memory clock (7001 or 8001 MHz). The CPU runs at 72–96 °C under load; long CPU sessions can differ by up to ~24%. Clocks were not locked (that needs root).
+- **Laptop clocks and power.** The GPU runs at its 55 W default power limit, so each stage runs at its own SM clock (1600–2700 MHz). GPU stage ratios are at equal power, not equal clock. Ratios against the memory-bound cuBLAS reference change by ~30% at a locked clock. Memory-bound stages follow the memory clock (7001 or 8001 MHz). The CPU runs at 72–96 °C under load; long CPU sessions can differ by up to ~24%. Clocks were not locked, except in the sweep `20261106-115441` (GPU SM clock at 1500 MHz).
 - **Nominal Roofline ceilings.** Peak bandwidth and FLOP rates are vendor nominal values or derived from the measured clock, not measured with a microbenchmark.
 - **Profiler replay.** Nsight Compute replays kernels with flushed caches at base clock. Its byte counts are reliable; its durations are not benchmark times. DRAM writes are a lower bound (dirty L2 lines at kernel end are not counted).
 - **Earlier October records** for W02 GPU S2, W03 GPU S1/S2 and W01 CPU S1 could not be reproduced within 10%, and their causes cannot be established after the fact.
@@ -203,7 +205,7 @@ The measured-traffic Roofline for W04 (fusion moves points right, Tensor Cores m
 | W01 | memory-bound by design: no stage can beat the bandwidth limit; S3 adds nothing on this CPU |
 | W02 | S1/S2 use double accumulators since P8, so their times are not comparable with the October FP32 records; the GPU S1 baseline is atomics-bound, which inflates the S2 speedup |
 | W03 | one size in the final run (N = 1024); S3 is a simple 32×32-block WMMA kernel (TF32, 0.004% relative error), not a tuned GEMM: no register tiling across fragments, double buffering or asynchronous copies; occupancy capped at 75% by registers |
-| W04 | forward pass only, non-causal, d = 64 fixed; the S3 kernel is latency-bound and leaves the tensor pipe 78% idle (asynchronous copies and a register-resident softmax were not tried); PyTorch SDPA and Triton comparisons (optional S4) not done |
+| W04 | forward pass only, non-causal, d = 64 fixed; the S3 kernel is latency-bound and leaves the tensor pipe 78% idle (asynchronous copies and a register-resident softmax were not tried); PyTorch SDPA and Triton comparisons (optional S4) not done in these runs |
 
 ## 10. Conclusions
 
@@ -219,7 +221,8 @@ The measured-traffic Roofline for W04 (fusion moves points right, Tensor Cores m
 ```bash
 git clone https://github.com/Fe3w/GPU-CPU-Performance-Profiling_and-Optimization.git
 cd GPU-CPU-Performance-Profiling_and-Optimization
-make legacy w04 && bash tests/test_w04_correctness.sh
+make cpu && bash tests/test_cpu.sh                         # CPU only, no nvcc needed
+make legacy w04 && bash tests/test_w04_correctness.sh      # with a GPU
 bash scripts/run_all.sh            # every stage of W01–W04 in one session, ~25 min
 python3 tools/final_summary.py results/raw/FINAL/<timestamp>
 ```

@@ -71,7 +71,7 @@ Point out on the scoreboard (formal values from run `20261106-151143`; live valu
 2. **W02: about 34×.** "Same arithmetic. Only the reduction structure changed."
 3. **W03: about 5.2×**: tiling 1.36×, then TF32 Tensor Cores 3.8×. "Tensor Cores. Let's see *why*."
 4. **W04 attention: about 50×**, read as a product: S1→S2a ~3.4× (better kernels) · S2a→S2b ~3.2× (fusion + register tiling) · S2b→S3 FP16 ~4.7× (Tensor Cores). "S2b already beats the cuBLAS-based reference at this power cap; the Tensor Core version is ~5× faster than it."
-5. **CPU vs GPU at the same N** (W04, N = 2048): GPU S3 FP16 is ~20× faster than the AVX2 CPU S3, and ~1900× faster than the naive CPU S1.
+5. **CPU vs GPU at the same N** (W04, N = 2048): GPU S3 FP16 is ~20× faster than the AVX2 CPU S3, and ~1900× faster than the naive CPU S1 (one thread, `-O2`).
 
 > Say: "Within a few percent of the recorded run, which is why I report the mean of five repetitions, and the median of three rounds for the formal numbers."
 
@@ -108,7 +108,7 @@ Run `./demo.sh vtune`.
 1. **Live collection.** "VTune samples the CPU every few milliseconds and records which function was running."
 2. **Summary for S1.** Effective core utilization is low; the formal record shows ~24.6%. "14 cores available, and the naive code keeps essentially one busy."
 3. **Top function.** One GEMM loop takes all the time.
-4. **Comparison with S3.** The OpenMP worker functions now dominate, and CPU time is spread across 8 threads. "Blocking, then threads, then AVX2 FMA, for about 114× in total."
+4. **Comparison with S3.** The OpenMP worker functions now dominate, and CPU time is spread across 8 threads. "Blocking, then threads, then AVX2 FMA, for about 114× in total over the single-thread -O0 build."
 
 Optionally run `./demo.sh vtune-gui`, open **Bottom-up**, and double-click the hotspot to show the source line.
 

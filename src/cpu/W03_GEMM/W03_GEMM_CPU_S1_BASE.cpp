@@ -27,6 +27,15 @@
 //   OI            = 2N^3 / (12N^2) = N / 6  FLOP/Byte
 // -----------------------------------------------------------------------------
 
+// Build flags and variant name written to the CSV. The defaults are the recorded
+// -O0 build; `make cpu-baselines` passes the flags it really compiles with.
+#ifndef S1_FLAGS
+#define S1_FLAGS "-O0 -std=c++17 -g"
+#endif
+#ifndef S1_VARIANT
+#define S1_VARIANT "NAIVE_TRIPLE_LOOP"
+#endif
+
 static void initialize_matrices(std::vector<float>& A,
                                 std::vector<float>& B) {
     const std::size_t N = A.size();
@@ -303,7 +312,7 @@ int main(int argc, char* argv[]) {
          << "compiler,compiler_flags\n";
 
     file << "W03_GEMM_CPU_S1_BASE,"
-         << "W03_GEMM,CPU,S1_BASE,NAIVE_TRIPLE_LOOP,"
+         << "W03_GEMM,CPU,S1_BASE," S1_VARIANT ","
          << N << ","
          << iterations << ","
          << repetitions << ","
@@ -320,7 +329,7 @@ int main(int argc, char* argv[]) {
          << rel_error << ","
          << (correct ? "YES" : "NO") << ","
          << "\"G++ " << __VERSION__ << "\","
-         << "\"-O0 -std=c++17 -g\"\n";
+         << "\"" S1_FLAGS "\"\n";
 
     file.close();
 

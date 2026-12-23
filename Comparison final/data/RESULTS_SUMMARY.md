@@ -15,6 +15,10 @@
 
 Times are ms per iteration: mean ± SD over the 5 repetitions of a run (20 timed iterations each, after 2 warm-ups). GPU stages ran in 3 interleaved round(s): median of the round means, SD = mean within-round SD, spread = (max − min) / median of the round means. CPU stages ran once each. × vs S1 = t(S1)/t; × prev = t(previous stage)/t (S3_TF32's previous stage is S2b); saved = (1 − t/t(S1))·100. Δ earlier = change vs the earlier recorded run (`docs/results/reference_values.csv`); |Δ| > 10% is marked ⚠ and explained below.
 
+**CPU baselines.** CPU S1 is one thread: built with `-O0` for W01, W02 and W03 and with `-O2` for W04. S2 and S3 are built with `-O3`, so in W01–W03 every CPU "× vs S1", and every "CPU S1 →" ratio, includes what the compiler does by itself. `scripts/run_cpu_baselines.sh` measures S1 at `-O0`, `-O2` and `-O3 -march=native`.
+
+**Provenance.** Commit hashes and `results/raw/...` paths refer to the development repository; `docs/GUIDE.md` ("Provenance") says where each run is in the public one.
+
 ## W01 Vector Add — GPU, N = 33,554,432
 
 C = A + B, FP32, N = 33,554,432.

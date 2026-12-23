@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # GitHub runners have no GPU: this builds and checks the CPU stages only.
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all CPU binaries
+        run: make -j"$(nproc)" cpu cpu-baselines
+      - name: Correctness tests
+        run: make cpu-test
+      - name: Baseline script (smoke, not a measurement)
+        run: bash scripts/run_cpu_baselines.sh --smoke

@@ -71,7 +71,7 @@ Only CPU S1 runs 1 iteration × 3 repetitions, because one pass takes ~1.2 s. Sh
 |---|---|
 | ms ± SD | mean time per iteration ± SD over repetitions (with rounds: median over rounds, plus the round spread) |
 | rate | GFLOP/s (compute) or GB/s (memory-bound workloads) |
-| **×S1** | how many times faster than the workload's S1: t(S1) / t(stage) |
+| **×S1** | how many times faster than the workload's S1: t(S1) / t(stage). CPU S1 is one thread at `-O0` (W04: `-O2`) |
 | **×prev** | how many times faster than the previous stage. S3_TF32 is compared with S2b, not with S3_FP16 |
 | **saved** | % less time than S1: (1 − t / t(S1)) · 100. 10× faster = 90% saved; 50× = 98% |
 | **%REF** | speed as a % of the cuBLAS reference (W04): 100% = as fast, 556% = 5.56× faster |

@@ -70,21 +70,21 @@ def tick_ms(v, _):
 # ---------------------------------------------------------------- comparison graph
 PANELS = [
     ("W01", 33554432, "W01 · Vector Add", "C = A + B · N = 33.5 M floats · memory-bound (0.083 FLOP/byte)", [
-        ("CPU", "S1", "S1 scalar, 1 thread"),
+        ("CPU", "S1", "S1 scalar, 1 thread, -O0"),
         ("CPU", "S2", "S2 OpenMP, 6 threads"),
         ("CPU", "S3", "S3 AVX2 + OpenMP, 6 threads"),
         ("GPU", "S1", "S1 naive"),
         ("GPU", "S2", "S2 coalesced"),
     ]),
     ("W02", 33554432, "W02 · Dot Product", "s = Σ aᵢbᵢ · N = 33.5 M floats · reduction (0.25 FLOP/byte)", [
-        ("CPU", "S1", "S1 scalar, 1 thread"),
+        ("CPU", "S1", "S1 scalar, 1 thread, -O0"),
         ("CPU", "S2", "S2 OpenMP, 6 threads"),
         ("CPU", "S3", "S3 AVX2/FMA + OpenMP, 6 thr."),
         ("GPU", "S1", "S1 naive (atomics)"),
         ("GPU", "S2", "S2 block reduction"),
     ]),
     ("W03", 1024, "W03 · GEMM", "C = A × B · 1024 × 1024 · compute-bound (171 FLOP/byte)", [
-        ("CPU", "S1", "S1 naive loop, 1 thread"),
+        ("CPU", "S1", "S1 naive loop, 1 thr., -O0"),
         ("CPU", "S2", "S2 blocked + OpenMP, 8 thr."),
         ("CPU", "S3", "S3 AVX2/FMA + blocked, 8 thr."),
         ("GPU", "S1", "S1 naive"),
@@ -92,7 +92,7 @@ PANELS = [
         ("GPU", "S3", "S3 TF32 Tensor Cores"),
     ]),
     ("W04", 2048, "W04 · Attention", "softmax(Q·K^T/√d)·V · N = 2048, 8 heads, d = 64 · fusion", [
-        ("CPU", "S1", "S1 scalar, 1 thread"),
+        ("CPU", "S1", "S1 scalar, 1 thread, -O2"),
         ("CPU", "S2", "S2 fused + OpenMP, 20 thr."),
         ("CPU", "S3", "S3 AVX2/FMA + vector exp, 20 thr."),
         ("GPU", "S1", "S1 naive, 3 kernels"),
@@ -396,7 +396,7 @@ def hero(rows, out):
     fig.text(0.012, 0.955, "How much faster each workload got after optimization", fontsize=19, fontweight="bold",
              va="center")
     fig.text(0.012, 0.03, "Same chip, same problem, same session (run 20261106-151143); every version verified "
-             "against a double-precision reference. Source: docs/results/final_results.csv.",
+             "against a double-precision reference.\nCPU simple version: one thread, -O0 (attention: -O2). Source: docs/results/final_results.csv.",
              fontsize=9.5, color=MUTED)
     fig.subplots_adjust(left=0.28, right=0.80, top=0.80, bottom=0.17)
     path = os.path.join(out, "hero_speedup.png")

@@ -3,6 +3,10 @@
 #
 #   make w01 | w02 | w03 | legacy   W01–W03 stage binaries (legacy = all three)
 #   make w04          build the W04 self-tests and every W04 stage that exists
+#   make cpu          every CPU binary and CPU test (g++ only, no nvcc needed)
+#   make cpu-test     build them, then run tests/test_cpu.sh (correctness, no GPU)
+#   make cpu-baselines  CPU S1 baselines at -O0, -O2 and -O3 -march=native, in
+#                     build/cpu_baselines/ (used by scripts/run_cpu_baselines.sh)
 #   make w04-test     build, then run tests/test_w04_correctness.sh
 #   make w04-flagstudy  P1 compiler-flag study binaries in build/flagstudy/
 #   make w04-gpu-flagstudy  P5 GPU fast-math binary (S2b + --use_fast_math) in build/flagstudy/
@@ -40,11 +44,11 @@ $(BUILD)/W04_ATTENTION_CPU_S1_BASE:          W04_CXXFLAGS := -O2 -std=c++17 -fop
 $(BUILD)/W04_ATTENTION_CPU_S3_HWACC_AVX2:    W04_CXXFLAGS += -mavx2 -mfma
 $(BUILD)/W04_ATTENTION_GPU_REF_CUBLAS:       W04_NVLDLIBS += -lcublas
 
-.PHONY: help w01 w02 w03 legacy w04 w04-test w04-flagstudy w04-gpu-flagstudy clean-w04 FORCE
+.PHONY: help cpu cpu-test cpu-baselines w01 w02 w03 legacy w04 w04-test w04-flagstudy w04-gpu-flagstudy clean-w04 FORCE
 .DEFAULT_GOAL := help
 
 help:
-	@echo "targets: w01 | w02 | w03 | legacy | w04 | w04-test | w04-flagstudy | w04-gpu-flagstudy | clean-w04"
+	@echo "targets: cpu | cpu-test | cpu-baselines | w01 | w02 | w03 | legacy | w04 | w04-test | w04-flagstudy | w04-gpu-flagstudy | clean-w04"
 	@echo "  W04 stages found: $(notdir $(W04_CPU_BINS) $(W04_GPU_BINS))"
 
 w04: $(W04_SELFTESTS) $(W04_CPU_BINS) $(W04_GPU_BINS)
@@ -191,3 +195,44 @@ $(BUILD)/W02_%: src/gpu/W02_DOT_PRODUCT/W02_%.cu | $(BUILD)
 	$(NVCC) $(L_FLAGS) $< -o $@
 $(BUILD)/W03_%: src/gpu/W03_GEMM/W03_%.cu | $(BUILD)
 	$(NVCC) $(L_FLAGS) $< -o $@
+
+# ---- CPU only (no nvcc) -----------------------------------------------------
+CPU_BINS := $(foreach b,$(W01_BINS) $(W02_BINS) $(W03_BINS),$(if $(findstring _CPU_,$(b)),$(b))) $(W04_CPU_BINS) \
+            $(BUILD)/W04_ATTENTION_SELFTEST $(BUILD)/W04_EXP_AVX2_TEST
+
+cpu: $(CPU_BINS)
+
+cpu-test: cpu
+	bash tests/test_cpu.sh
+
+# ---- CPU S1 baselines at three optimization levels --------------------------
+# The recorded W01-W03 CPU S1 stages are -O0 builds and W04 CPU S1 is -O2. These
+# are the same sources at each level, build/cpu_baselines/<stage>.<tag>. The real
+# flags are compiled in and land in the CSV compiler_flags column.
+BL_DIR      := $(BUILD)/cpu_baselines
+BL_TAGS     := O0 O2 O3native
+BL_OPT_O0       := -O0
+BL_OPT_O2       := -O2
+BL_OPT_O3native := -O3 -march=native
+BL_W01 := W01_VECTOR_ADD_CPU_S1_BASE
+BL_W02 := W02_DOT_PRODUCT_CPU_S1_BASE
+BL_W03 := W03_GEMM_CPU_S1_BASE
+BL_W04 := W04_ATTENTION_CPU_S1_BASE
+
+cpu-baselines: $(foreach t,$(BL_TAGS),$(foreach s,$(BL_W01) $(BL_W02) $(BL_W03),$(BL_DIR)/$(s).$(t))) \
+               $(BL_DIR)/$(BL_W04).O2 $(BL_DIR)/$(BL_W04).O3native
+
+$(BL_DIR):
+	mkdir -p $@
+
+define BL_RULES
+$(BL_DIR)/$(BL_W01).$(1): src/cpu/W01_VECTOR_ADD/$(BL_W01).cpp | $(BL_DIR)
+	$(CXX) $(BL_OPT_$(1)) -std=c++17 -g -DS1_FLAGS='"$(BL_OPT_$(1)) -std=c++17 -g"' -DS1_VARIANT='"$(1)_SCALAR"' $$< -o $$@
+$(BL_DIR)/$(BL_W02).$(1): src/cpu/W02_DOT_PRODUCT/$(BL_W02).cpp | $(BL_DIR)
+	$(CXX) $(BL_OPT_$(1)) -std=c++17 -g -DS1_FLAGS='"$(BL_OPT_$(1)) -std=c++17 -g"' -DS1_VARIANT='"$(1)_SCALAR_F64ACC"' $$< -o $$@
+$(BL_DIR)/$(BL_W03).$(1): src/cpu/W03_GEMM/$(BL_W03).cpp | $(BL_DIR)
+	$(CXX) $(BL_OPT_$(1)) -std=c++17 -g -DS1_FLAGS='"$(BL_OPT_$(1)) -std=c++17 -g"' -DS1_VARIANT='"NAIVE_TRIPLE_LOOP_$(1)"' $$< -o $$@
+$(BL_DIR)/$(BL_W04).$(1): src/cpu/W04_ATTENTION/$(BL_W04).cpp $(W04_HEADERS) | $(BL_DIR)
+	$(CXX) $(BL_OPT_$(1)) -std=c++17 -fopenmp -Wall -Wextra $(INC) -DW04_COMPILER_FLAGS='"$(CXX) $(BL_OPT_$(1)) -std=c++17 -fopenmp -Wall -Wextra"' $$< -o $$@ $(W04_LDLIBS)
+endef
+$(foreach t,$(BL_TAGS),$(eval $(call BL_RULES,$(t))))

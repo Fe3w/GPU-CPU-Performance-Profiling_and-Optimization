@@ -12,6 +12,15 @@
 #include <omp.h>
 #endif
 
+// Build flags and variant name written to the CSV. The defaults are the recorded
+// -O0 build; `make cpu-baselines` passes the flags it really compiles with.
+#ifndef S1_FLAGS
+#define S1_FLAGS "-O0 -std=c++17 -g"
+#endif
+#ifndef S1_VARIANT
+#define S1_VARIANT "O0_SCALAR"
+#endif
+
 static void print_usage(const char* prog) {
     std::cout
         << "Usage:\n"
@@ -223,7 +232,7 @@ int main(int argc, char** argv) {
             << "VECTOR_ADD,"
             << "CPU,"
             << "S1_BASE,"
-            << "O0_SCALAR,"
+            << S1_VARIANT ","
             << N << ","
             << iterations << ","
             << rep << ","
@@ -235,7 +244,7 @@ int main(int argc, char** argv) {
             << operational_intensity << ","
             << (correct ? 1 : 0) << ","
             << "\"G++ " << __VERSION__ << "\","
-            << "\"-O0 -std=c++17 -g\""
+            << "\"" S1_FLAGS "\""
             << "\n";
 
         // --------------------------------------------------------

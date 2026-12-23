@@ -14,7 +14,14 @@
 #include <string>
 #include <vector>
 
-
+// Build flags and variant name written to the CSV. The defaults are the recorded
+// -O0 build; `make cpu-baselines` passes the flags it really compiles with.
+#ifndef S1_FLAGS
+#define S1_FLAGS "-O0 -std=c++17 -g"
+#endif
+#ifndef S1_VARIANT
+#define S1_VARIANT "O0_SCALAR_F64ACC"
+#endif
 
 int main(int argc, char** argv)
 {
@@ -142,7 +149,7 @@ int main(int argc, char** argv)
         file << "W02_DOT_PRODUCT_CPU_S1_BASE_R"
              << std::setfill('0') << std::setw(2) << rep
              << std::setfill(' ')
-             << ",W02_DOT_PRODUCT,CPU,S1_BASE,O0_SCALAR_F64ACC,"
+             << ",W02_DOT_PRODUCT,CPU,S1_BASE," S1_VARIANT ","
              << N << ","
              << 1 << ","
              << iterations << ","
@@ -159,7 +166,7 @@ int main(int argc, char** argv)
              << relative_error_pct << ","
              << (correct ? "YES" : "NO") << ","
              << "g++,"
-             << "\"-O0 -std=c++17 -g\"\n";
+             << "\"" S1_FLAGS "\"\n";
     }
 
     file.close();

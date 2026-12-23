@@ -4,7 +4,7 @@
 
 Everything you need to **build**, **verify**, **reproduce** the results and **run the live demo**.
 
-**Contents:** [Requirements](#requirements) · [Build and verify](#1-build-and-verify) · [Run one benchmark](#2-run-one-benchmark) · [Reproduce all results](#3-reproduce-all-results) · [Live demo](#4-live-demo) · [W04 experiments](#5-w04-experiments) · [Regenerate figures and video](#6-regenerate-the-readme-figures-and-video) · [Measurement notes](#measurement-notes) · [Versions](#versions)
+**Contents:** [Requirements](#requirements) · [Build and verify](#1-build-and-verify) · [Run one benchmark](#2-run-one-benchmark) · [Reproduce all results](#3-reproduce-all-results) · [Live demo](#4-live-demo) · [W04 experiments](#5-w04-experiments) · [Regenerate figures and video](#6-regenerate-the-readme-figures-and-video) · [Measurement notes](#measurement-notes) · [Provenance](#provenance)
 
 ---
 
@@ -13,6 +13,7 @@ Everything you need to **build**, **verify**, **reproduce** the results and **ru
 | | Needed |
 |---|---|
 | **OS** | Linux (tested on Ubuntu 24.04) |
+| **CPU only** | `g++` with OpenMP, GNU `make`, a CPU with AVX2 and FMA |
 | **GPU** | NVIDIA, compute capability **8.9** (for another GPU, change `sm_89` in the `Makefile`) |
 | **Toolchain** | CUDA Toolkit 12+ (`nvcc`, cuBLAS), `g++` with OpenMP, GNU `make`, Python 3 |
 | **Optional** | matplotlib (figures), ffmpeg (video), Nsight Compute / Nsight Systems / Intel VTune (profiling) |
@@ -25,14 +26,19 @@ Tested configuration: i7-13650HX · RTX 4060 Laptop (55 W) · g++ 13.3 · CUDA 1
 git clone https://github.com/Fe3w/GPU-CPU-Performance-Profiling_and-Optimization.git
 cd GPU-CPU-Performance-Profiling_and-Optimization
 
+# without a GPU
+make cpu                               # every CPU binary, into build/
+bash tests/test_cpu.sh                 # every CPU stage vs a double-precision reference (under 1 min)
+
+# with a GPU and nvcc
 make legacy w04                        # W01–W03 and W04 binaries, into build/
 bash tests/test_w04_correctness.sh     # every W04 stage vs a double-precision reference (~1 min)
 ```
 
-- `make w01`, `make w02`, `make w03`, `make w04` build **one workload** each.
+- `make w01`, `make w02`, `make w03`, `make w04` build **one workload** each, CPU and GPU (they need `nvcc`).
 - Each binary is named after its source file: `src/gpu/W03_GEMM/W03_GEMM_GPU_S3_HWACC_TENSOR_CORE.cu` → `build/W03_GEMM_GPU_S3_HWACC_TENSOR_CORE`.
 - **File names encode the stage:** `W04_ATTENTION_GPU_S2b_SWOPT_FUSED` = workload 4 · GPU · stage 2b · software optimization · fused.
-- CPU S1 stages use `-O0 -g`; CPU S2/S3 use `-O3`. W02/W03/W01-S2 turn auto-vectorization off, so the AVX2 stage is the vectorized one.
+- **CPU S1 flags:** W01–W03 use `-O0 -g`, W04 uses `-O2`. CPU S2/S3 use `-O3`. W01 S2 and W02/W03 S2 and S3 turn auto-vectorization off, so the AVX2 stage is the vectorized one. A CPU speedup over S1 therefore includes the compiler's own work: see [CPU baselines](#cpu-baselines-at--o2-and--o3--marchnative).
 
 ## 2. Run one benchmark
 
@@ -100,9 +106,33 @@ python3 tools/final_summary.py results/raw/FINAL/<timestamp> --publish-docs  # a
 
 Comparison with earlier runs uses `docs/results/reference_values.csv`; changes over 10% are flagged and explained in `docs/results/deviation_notes.md`.
 
+### CPU baselines at -O2 and -O3 -march=native
+
+The recorded W01–W03 CPU S1 stages are `-O0` builds. This script measures the same S1 code at `-O0`, `-O2` and `-O3 -march=native`, with S2 and S3 in the same session, so you can state each speedup against an optimized baseline. It needs no GPU.
+
+```bash
+git status                                  # must be clean: the commit is written into the results
+bash scripts/run_cpu_baselines.sh --smoke   # a few seconds: checks that every command works
+bash scripts/run_cpu_baselines.sh           # full run; W03 S1 takes most of the time (its -O0 run alone is ~5 min)
+```
+
+Before the full run: mains power, the Performance power mode, and other applications closed. `--only w03` runs one workload.
+
+Output goes to `results/raw/CPU_BASELINES/<timestamp>/`, in the same layout as `run_all.sh`:
+
+| File | Content |
+|---|---|
+| `BASELINES.md` | time of every stage, and its speedup over each of the three S1 builds |
+| `final_results.csv` | the same results in the columns of `docs/results/final_results.csv` |
+| `csv/`, `logs/`, `runs.csv`, `run_info.txt`, `commands.log` | each binary's own CSV and log, temperature and clock per run, machine state |
+
+W04 S1 is already an `-O2` build, so it is measured at `-O2` and `-O3 -march=native` only. `-O3` may reorder the naive W03 loops, so check what the compiler did before you call that build "naive".
+
+To publish a run, copy its folder to `Comparison final/runs/cpu_baselines/<timestamp>/`, commit it, and quote the speedups from its `BASELINES.md`. Don't mix its times with those of another run.
+
 ## 4. Live demo
 
-`demo_kit/` runs the benchmarks live, prints a speedup scoreboard and draws race charts. It uses the binaries in `build/`, so it works from a clone after `make legacy w04`.
+`demo_kit/` runs the benchmarks live, prints a speedup scoreboard and draws race charts. It uses the binaries in `build/`, so it works from a clone after `make legacy w04`. Its "×S1" for W01–W03 on the CPU is against an `-O0` build.
 
 ```bash
 ./demo_kit/demo.sh check              # preflight: binaries, GPU, profilers
@@ -137,23 +167,35 @@ python3 tools/readme_video.py --poster docs/media/comparison_video_poster.png   
 python3 tools/readme_video.py --poster-only                                     # poster only
 ```
 
-Both scripts read only `docs/results/final_results.csv` and `docs/figures/w04/plot_data.csv`. Every plotted value is written to `docs/figures/readme/figure_values.csv`.
+Both scripts read only `docs/results/final_results.csv` and `docs/figures/w04/plot_data.csv`. The figures in `docs/figures/paper/` belong to the papers; their data and scripts are not in this repository. Every plotted value is written to `docs/figures/readme/figure_values.csv`.
 
 ---
 
 ## Measurement notes
 
-- **Laptop power and clocks.** The GPU runs at its default 55 W limit, so each stage runs at its own clock (1600–2700 MHz SM); GPU ratios hold at equal power, not equal clock. Against the memory-bound cuBLAS reference, ratios change by ~30% at a locked SM clock. Memory-bound stages follow the memory clock (7001 or 8001 MHz). The CPU reaches 72–96 °C under load; long CPU runs can differ by up to ~24% between sessions. Clocks were not locked (that needs root).
+- **Laptop power and clocks.** The GPU runs at its default 55 W limit, so each stage runs at its own clock (1600–2700 MHz SM); GPU ratios hold at equal power, not equal clock. Against the memory-bound cuBLAS reference, ratios change by ~30% at a locked SM clock. Memory-bound stages follow the memory clock (7001 or 8001 MHz). The CPU reaches 72–96 °C under load; long CPU runs can differ by up to ~24% between sessions.
+- **Which runs had locked clocks.** Clocks were not locked in the final run `20261106-151143` or in any other run here except one: the attention sweep `20261106-115441`, with the GPU SM clock locked at 1500 MHz (`nvidia-smi -lgc`, needs root). The later paper campaign locked both CPU and GPU clocks; its data is not in this repository.
 - **Roofline ceilings are nominal**: vendor per-SM rates at the measured clock, not microbenchmarked.
 - **One machine**: one laptop, one driver, one compiler. Other hardware gives other ratios.
 - **W03 GPU S3 is not a tuned GEMM**: a 32×32-block WMMA kernel (4 warps of 16×16, TF32, 0.004% error vs double). cuBLAS-class kernels use larger register tiles, double buffering and asynchronous copies.
 - **Earlier October records** that could not be reproduced within 10% (W02 GPU S2, W03 GPU S1/S2, W01 CPU S1) are listed with known causes in [`docs/RESULTS_SUMMARY.md`](RESULTS_SUMMARY.md).
 
-## Versions
+## Provenance
 
-| Tag | Content |
+| Release | Run | Content |
+|---|---|---|
+| current | `20261106-151143` | optimized W03 GPU S3 kernel, demo kit runnable from a clone, full re-test |
+| first | `20261106-141652` | first W03 GPU S3 kernel; its run is kept in `Comparison final/runs/final/20261106-141652_previous/` |
+
+This public repository starts from one squashed commit and has no tags. Commit hashes in the results, logs and source comments (such as `7f0e5f6`), and mentions of `docs/W04_PROGRESS.md`, refer to the development repository, which is private.
+
+The results also give the development paths. The same run folders are here under other names:
+
+| Path in the results | In this repository |
 |---|---|
-| `v1.1` | current: optimized W03 GPU S3 kernel, demo kit runnable from a clone, full re-test `20261106-151143` |
-| `v1.0` | first release: re-test `20261106-141652` with the first W03 GPU S3 kernel; its run is kept in `Comparison final/runs/final/20261106-141652_previous/` |
+| `results/raw/FINAL/<run>/` | `Comparison final/runs/final/<run>…/` |
+| `results/raw/W04_ATTENTION/<run>/` | `Comparison final/runs/w04_development/<run>…/` |
+| `results/raw/W03_GEMM/<run>-s3ab/` | `Comparison final/runs/w03_s3_ab/<run>-s3ab/` |
+| `results/raw/W01_VECTOR_ADD/`, `W02_DOT_PRODUCT/`, `W03_GEMM/` (October files) | `Comparison final/runs/earlier_W01-W03/` |
 
-`git checkout v1.0` gives the first release.
+`docs/figures/w04/plot_data.csv` takes its peak-memory rows from run `20261106-010356`, which is not here. The sweep `20261106-114338` records the same values for S2a and S2b in its `peak_mem_bytes` column.
