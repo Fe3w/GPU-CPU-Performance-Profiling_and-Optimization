@@ -5,12 +5,12 @@
 ![CUDA](https://img.shields.io/badge/CUDA-13.4-76B900?logo=nvidia&logoColor=white)
 ![OpenMP](https://img.shields.io/badge/OpenMP-AVX2%20%2F%20FMA-5A5A5A)
 
-Four kernels (vector add, dot product, matrix multiply, transformer attention), each written from a plain baseline up to AVX2/FMA on the CPU and Tensor Cores on the GPU. Every version is checked against a double-precision reference, and a profiler shows what limits it. Measured on one laptop: Intel i7-13650HX and NVIDIA RTX 4060 (55 W).
+Four kernels (vector add, dot product, matrix multiply, transformer attention), each written from a plain baseline up to AVX2/FMA on the CPU and Tensor Cores on the GPU. Every version is checked against a reference result, and a profiler shows what limits it. Measured on one laptop: Intel i7-13650HX and NVIDIA RTX 4060 (55 W).
 
 | Result | Data in this repo |
 |---|---|
 | GPU attention **50.1× faster** than my naive GPU kernel (2,048 tokens, 8 heads); **49.5×** with the GPU clock locked at 1500 MHz | [final_results.csv](docs/results/final_results.csv), [locked-clock sweep](Comparison%20final/runs/w04_development/20261106-115441_gpu_locked_clock_1500MHz/gpu_nsweep/) |
-| The fused attention kernel moves **24× fewer DRAM bytes**, but at the 55 W limit fusion by itself made it only **1.15×** faster; register tiling gave the other 2.74× | [DRAM bytes](Comparison%20final/runs/profiling/20261106-103802_E3_dram_bytes/), [fusion-only run](Comparison%20final/runs/w04_development/20261106-103416_gpu_fusion_only/) |
+| The fused attention kernel moves **24× fewer DRAM bytes** (28.8× in the raw counters; 24× after adding output writes the profiler misses), but at the 55 W limit fusion by itself made it only **1.15×** faster; register tiling gave the other 2.74× | [DRAM bytes](Comparison%20final/runs/profiling/20261106-103802_E3_dram_bytes/), [fusion-only run](Comparison%20final/runs/w04_development/20261106-103416_gpu_fusion_only/) |
 | Fused FP32 attention against an unfused cuBLAS pipeline: **1.11× faster** at the 55 W limit, **1.29× slower** at a locked 1500 MHz | same two files as the first row |
 | GPU vector add at **88%** and dot product at **84%** of the 256 GB/s nominal memory bandwidth | [RESULTS_SUMMARY.md](docs/RESULTS_SUMMARY.md) |
 | Best GPU version against best CPU version: **3.1×** (dot product) to **54.5×** (matrix multiply) | [RESULTS_SUMMARY.md](docs/RESULTS_SUMMARY.md) |
@@ -87,10 +87,6 @@ Run `20261106-151143` (Nov 2026): one session at the laptop's default 55 W GPU l
 
 <sub>2 warm-ups, 20 timed iterations, 5 repetitions; GPU stages are the median of 3 rounds. Full tables and method: [`docs/RESULTS_SUMMARY.md`](docs/RESULTS_SUMMARY.md).</sub>
 
-**Watch the 72-second version:**
-
-https://github.com/user-attachments/assets/09a2eef4-9177-4cbb-a606-08fad9ee938b
-
 ### Equal-clock check
 
 At the power limit each kernel runs at its own clock. A second attention sweep, `20261106-115441`, locked the GPU's SM clock at 1500 MHz. Times at 2,048 tokens:
@@ -115,7 +111,7 @@ Naive to best stays at about 50×, but the single steps shift: S1 to S2a grows f
 
 A Roofline shows the **two limits** every kernel faces. The **diagonal** is memory bandwidth and the **flat lines** are peak compute. A kernel can't go above the lower of the two at its **operational intensity**, the FLOPs it does per byte it moves. The compute ceilings here are nominal: vendor rates at the median measured clock.
 
-- **Vector add sits near the bandwidth line**, so no code change could make it faster.
+- **Vector add sits near the bandwidth line**, so there is little left to gain from better code.
 - **Fusion moves attention right**, from 15 to 363 FLOP/byte. It saved little time by itself, because the unfused matrix products were never on the memory roof. **Register tiling and Tensor Cores move it up.**
 - **Room left:** the fused FP16 kernel reaches **41%** of its nominal peak, and the matrix multiply **28%**.
 
@@ -145,7 +141,7 @@ Full development log: [`docs/results/W04_phase_results.md`](docs/results/W04_pha
 Two papers are in preparation with my faculty guide, Dr. Vaishali Baste, at Symbiosis Institute of Technology: *Conditions for Profitable Kernel Fusion on Power-Constrained GPUs: An Equal-Clock Profiling Study* (this project), and *Architectural and Compiler Evolution of CPUs and GPUs for Deep Learning: A Review with GEMM and Fused-Attention Case Studies*. Drafts: [project paper](https://drive.google.com/file/d/1XhWOYI6mYyLRbKIm25UFTFQibAgZOgr0/view?usp=sharing) · [review paper](https://drive.google.com/file/d/1Iqg1ht8dw_D7Ud5cnDXnYjy3pSv4l__W/view?usp=sharing).
 
 > [!NOTE]
-> The numbers and figures in this section come from a later campaign, described in the project paper, with CPU and GPU clocks locked. Its raw data, the extra kernels, the OpenBLAS and PyTorch benchmarks and the plotting scripts are **not in this repository yet**, so you can't check these numbers here. They differ from the results above because the clocks and thread counts differ.
+> The numbers and figures in this section come from a later campaign, described in the project paper, with CPU and GPU clocks locked. Its raw data, the extra kernels, the OpenBLAS and PyTorch benchmarks and the plotting scripts are **not in this repository yet**, so you can't check these numbers here. The CPU numbers differ from those above because the clocks and thread counts differ. The attention speedup barely does: 50.1× at default power, and 49.5× and 49.4× in two separate sessions at 1500 MHz.
 
 - **Attention, 49.4×** over the naive GPU kernel: tiling 4.02× · fusion and register tiling 2.70× · FP16 Tensor Cores 4.56×.
 - **Where fusion pays:** with FP16 Tensor Cores the fused kernel is **1.23–1.41×** faster than an unfused cuBLAS pipeline once the score matrix no longer fits in the 32 MiB L2 (N ≥ 2048). Below that, cuBLAS is up to 10.7% faster.
