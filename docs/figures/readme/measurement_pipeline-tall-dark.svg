@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 1224" width="420" height="1224" role="img" aria-labelledby="t d" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<title id="t">Measurement pipeline: check first, then time, then explain</title>
+<desc id="d">Each kernel is built in stages, compared with a double-precision reference, timed in three rounds, stored with its run, profiled in separate runs, and explained with a Roofline. The limit found there decides the next change.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10z" fill="#b6bcc6"/></marker><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10z" fill="#f3f4f6"/></marker></defs>
+<rect width="420" height="1224" fill="#121315"/>
+<text x="24" y="40" font-size="21" font-weight="700" fill="#f3f4f6">Measurement pipeline: check first,</text>
+<text x="24" y="66" font-size="21" font-weight="700" fill="#f3f4f6">then time, then explain</text>
+<text x="24" y="91" font-size="17" fill="#b6bcc6">One laptop · C++17, CUDA 13.4, GCC 13.3</text>
+<polyline points="80,206 80,244" fill="none" stroke="#f3f4f6" stroke-width="3" marker-end="url(#m)"/>
+<polyline points="80,338 80,376" fill="none" stroke="#f3f4f6" stroke-width="3" marker-end="url(#m)"/>
+<polyline points="80,472 80,510" fill="none" stroke="#f3f4f6" stroke-width="3" marker-end="url(#m)"/>
+<polyline points="80,604 80,658" fill="none" stroke="#b6bcc6" stroke-width="1.7" marker-end="url(#a)"/>
+<polyline points="80,752 80,790" fill="none" stroke="#f3f4f6" stroke-width="3" marker-end="url(#m)"/>
+<polyline points="374,839 408,839 408,168 374,168" fill="none" stroke="#b6bcc6" stroke-width="1.7" marker-end="url(#a)"/>
+<path d="M28.0 114H366.0Q374.0 114 374.0 122V198Q374.0 206 366.0 206H28.0Q20.0 206 20.0 198V122Q20.0 114 28.0 114Z" fill="#1c1e22" stroke="#8b93a1" stroke-width="1.4"/>
+<text x="34" y="144.76" font-size="20" font-weight="700" fill="#f3f4f6">Kernels in stages</text>
+<text x="34" y="166.54" font-size="16.5" fill="#b6bcc6">C++17, AVX2, CUDA</text>
+<text x="34" y="187.54" font-size="17" fill="#f3f4f6">4 workloads, one change per stage</text>
+<path d="M46.0 246H348.0L374.0 292.0L348.0 338H46.0L20.0 292.0Z" fill="#1c1e22" stroke="#8b93a1" stroke-width="1.4"/>
+<text x="50" y="276.76" font-size="20" font-weight="700" fill="#f3f4f6">Correct?</text>
+<text x="50" y="298.54" font-size="16.5" fill="#b6bcc6">double-precision reference</text>
+<text x="50" y="319.54" font-size="17" fill="#f3f4f6">Only right results go on</text>
+<path d="M28.0 378H366.0Q374.0 378 374.0 386V464Q374.0 472 366.0 472H28.0Q20.0 472 20.0 464V386Q20.0 378 28.0 378Z" fill="#16263c" stroke="#7db2f5" stroke-width="3"/>
+<text x="34" y="410.24" font-size="22" font-weight="700" fill="#f3f4f6">Timed runs</text>
+<text x="34" y="432.54" font-size="16.5" fill="#b6bcc6">Bash scripts · 3 rounds</text>
+<text x="34" y="453.54" font-size="17" fill="#f3f4f6">Time every stage in one session</text>
+<circle cx="352.0" cy="380" r="13" fill="#f3f4f6" stroke="#121315" stroke-width="2"/><text x="352" y="385.5" font-size="16" font-weight="700" fill="#121315" text-anchor="middle">1</text>
+<path d="M20.0 521Q197.0 503 374.0 521V599Q197.0 611 20.0 599Z" fill="#1c1e22" stroke="#8b93a1" stroke-width="1.4"/>
+<text x="34" y="546.76" font-size="20" font-weight="700" fill="#f3f4f6">Run folder</text>
+<text x="34" y="568.54" font-size="16.5" fill="#b6bcc6">CSV files and logs</text>
+<text x="34" y="589.54" font-size="17" fill="#f3f4f6">Keeps every number with its run</text>
+<path d="M28.0 660H366.0Q374.0 660 374.0 668V744Q374.0 752 366.0 752H28.0Q20.0 752 20.0 744V668Q20.0 660 28.0 660Z" fill="#1c1e22" stroke="#8b93a1" stroke-width="1.4"/>
+<text x="34" y="690.76" font-size="20" font-weight="700" fill="#f3f4f6">Profilers</text>
+<text x="34" y="712.54" font-size="16.5" fill="#b6bcc6">Nsight Compute, VTune, perf</text>
+<text x="34" y="733.54" font-size="17" fill="#f3f4f6">Count bytes moved and stalls</text>
+<path d="M28.0 792H366.0Q374.0 792 374.0 800V878Q374.0 886 366.0 886H28.0Q20.0 886 20.0 878V800Q20.0 792 28.0 792Z" fill="#16263c" stroke="#7db2f5" stroke-width="3"/>
+<text x="34" y="824.24" font-size="22" font-weight="700" fill="#f3f4f6">Roofline analysis</text>
+<text x="34" y="846.54" font-size="16.5" fill="#b6bcc6">Python</text>
+<text x="34" y="867.54" font-size="17" fill="#f3f4f6">Finds the limit that holds a kernel back</text>
+<text x="93" y="231.5" font-size="17" font-weight="700" fill="#f3f4f6">1. output</text>
+<text x="93" y="363.5" font-size="17" font-weight="700" fill="#f3f4f6">2. pass</text>
+<text x="93" y="497.5" font-size="17" font-weight="700" fill="#f3f4f6">3. times</text>
+<text x="93" y="628" font-size="17" font-weight="700" fill="#f3f4f6">4. same kernels</text>
+<text x="93" y="648" font-size="16" fill="#b6bcc6">separate runs</text>
+<text x="93" y="777.5" font-size="17" font-weight="700" fill="#f3f4f6">5. counts, 6. times</text>
+<text x="368" y="778" font-size="17" font-weight="700" fill="#f3f4f6" text-anchor="end">7. next change</text>
+<rect x="24" y="908" width="26" height="18" rx="3" fill="#16263c" stroke="#7db2f5" stroke-width="3"/>
+<text x="58" y="922" font-size="16.5" fill="#b6bcc6">Coloured border: core component</text>
+<path d="M24 940Q37 932 50 940V951Q37 957 24 951Z" fill="#1c1e22" stroke="#8b93a1" stroke-width="1.4"/>
+<text x="58" y="950" font-size="16.5" fill="#b6bcc6">Store</text>
+<path d="M130.4388671875 936H142.4388671875L149.4388671875 945L142.4388671875 954H130.4388671875L123.4388671875 945Z" fill="#1c1e22" stroke="#8b93a1" stroke-width="1.4"/>
+<text x="157.439" y="950" font-size="16.5" fill="#b6bcc6">Check</text>
+<circle cx="37" cy="973" r="11" fill="#f3f4f6"/><text x="37" y="978" font-size="14" font-weight="700" fill="#121315" text-anchor="middle">1</text>
+<text x="58" y="978" font-size="16.5" fill="#b6bcc6">Known limit, explained below</text>
+<path d="M24 1001H50" stroke="#f3f4f6" stroke-width="3"/>
+<text x="58" y="1006" font-size="16.5" fill="#b6bcc6">Thick line: main path</text>
+<circle cx="37" cy="1035" r="11" fill="#f3f4f6"/><text x="37" y="1040" font-size="14" font-weight="700" fill="#121315" text-anchor="middle">1</text>
+<text x="58" y="1040" font-size="17" fill="#f3f4f6">Heat: every CPU run waits until the</text>
+<text x="58" y="1062" font-size="17" fill="#f3f4f6">processor has cooled to 70 °C, for at most</text>
+<text x="58" y="1084" font-size="17" fill="#f3f4f6">120 seconds. Power: at the default 55 W</text>
+<text x="58" y="1106" font-size="17" fill="#f3f4f6">limit each GPU kernel runs at its own clock.</text>
+<text x="58" y="1128" font-size="17" fill="#f3f4f6">So the comparison is repeated at a locked</text>
+<text x="58" y="1150" font-size="17" fill="#f3f4f6">1500 MHz.</text>
+<text x="24" y="1180" font-size="16.5" fill="#b6bcc6">cuBLAS and OpenBLAS run at the same sizes, for</text>
+<text x="24" y="1202" font-size="16.5" fill="#b6bcc6">comparison.</text>
+</svg>

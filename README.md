@@ -138,7 +138,12 @@ Full development log: [`docs/results/W04_phase_results.md`](docs/results/W04_pha
 
 ## From the paper (data not in this repo)
 
-Two papers are in preparation with my faculty guide, Dr. Vaishali Baste, at Symbiosis Institute of Technology: *Conditions for Profitable Kernel Fusion on Power-Constrained GPUs: An Equal-Clock Profiling Study* (this project), and *Architectural and Compiler Evolution of CPUs and GPUs for Deep Learning: A Review with GEMM and Fused-Attention Case Studies*. Drafts: [project paper](https://drive.google.com/file/d/1XhWOYI6mYyLRbKIm25UFTFQibAgZOgr0/view?usp=sharing) · [review paper](https://drive.google.com/file/d/1Iqg1ht8dw_D7Ud5cnDXnYjy3pSv4l__W/view?usp=sharing).
+**2 research papers**
+
+- [*Conditions for Profitable Kernel Fusion on Power-Constrained GPUs: An Equal-Clock Profiling Study*](https://drive.google.com/file/d/1XhWOYI6mYyLRbKIm25UFTFQibAgZOgr0/view?usp=sharing) (this project): **submitted to Computing and Informatics, December 2026**
+- [*Architectural and Compiler Evolution of CPUs and GPUs for Deep Learning: A Review with GEMM and Fused-Attention Case Studies*](https://drive.google.com/file/d/1Iqg1ht8dw_D7Ud5cnDXnYjy3pSv4l__W/view?usp=sharing): **final draft, under internal review at the institute (SIT Pune)**
+
+<sub>The linked files may be out of date: changes requested by the journal or faculty are added later.</sub>
 
 > [!NOTE]
 > The numbers and figures in this section come from a later campaign, described in the project paper, with CPU and GPU clocks locked. Its raw data, the extra kernels, the OpenBLAS and PyTorch benchmarks and the plotting scripts are **not in this repository yet**, so you can't check these numbers here. The CPU numbers differ from those above because the clocks and thread counts differ. The attention speedup barely does: 50.1× at default power, and 49.5× and 49.4× in two separate sessions at 1500 MHz.
@@ -180,14 +185,7 @@ Two papers are in preparation with my faculty guide, Dr. Vaishali Baste, at Symb
 
 ## How the results were produced
 
-```mermaid
-flowchart LR
-    A["Implement<br/>S1 → S2 → S3"] --> B["Verify<br/>vs double precision"]
-    B --> C["Benchmark<br/>5 repetitions · 3 rounds"]
-    C --> D["Profile<br/>Nsight · VTune · perf"]
-    D --> E["Explain<br/>Roofline · bottleneck"]
-    E -->|next optimization| A
-```
+<a href="docs/figures/readme/measurement_pipeline.svg"><picture><source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/figures/readme/measurement_pipeline-tall-dark.svg"><source media="(max-width: 700px)" srcset="docs/figures/readme/measurement_pipeline-tall.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/figures/readme/measurement_pipeline-dark.svg"><img src="docs/figures/readme/measurement_pipeline.svg" width="100%" alt="Each kernel is built in stages, compared with a double-precision reference, timed in three rounds, stored with its run, profiled in separate runs, and explained with a Roofline. The limit found there decides the next change."></picture></a>
 
 - **Correctness first:** a version counts only if it matches the double-precision reference within tolerance.
 - **Benchmarks measure, profilers explain:** profiler timings are never used as speedups.
